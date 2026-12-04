@@ -2,17 +2,51 @@
 
 set -euo pipefail
 
-if [[ $# -lt 5 || $# -gt 6 ]]; then
-    echo "Usage: $0 input.mp3 \"Title\" \"Artist\" \"Album\" \"Date\" [cover]"
+if [[ $# -lt 1 ]]; then
+    echo "Usage: $0 input.mp3 [-t title] [-a artist] [-l album] [-d date] [-c cover]"
     exit 1
 fi
 
 INPUT="$1"
-TITLE="$2"
-ARTIST="$3"
-ALBUM="$4"
-DATE="$5"
-COVER="${6:-}"
+shift
+
+TITLE=""
+ARTIST=""
+ALBUM=""
+DATE=""
+COVER=""
+
+while getopts ":t:a:l:d:c:h" opt; do
+    case "$opt" in
+        t) TITLE="$OPTARG" ;;
+        a) ARTIST="$OPTARG" ;;
+        l) ALBUM="$OPTARG" ;;
+        d) DATE="$OPTARG" ;;
+        c) COVER="$OPTARG" ;;
+        h)
+            echo "Usage: $0 input.mp3 [-t title] [-a artist] [-l album] [-d date] [-c cover]"
+            exit 0
+            ;;
+        :)
+            echo "Option -$OPTARG requires an argument." >&2
+            exit 1
+            ;;
+        \?)
+            echo "Unknown option: -$OPTARG" >&2
+            exit 1
+            ;;
+    esac
+done
+
+
+METADATA=()
+
+[[ -n "$TITLE" ]]  && METADATA+=(-metadata "title=$TITLE")
+[[ -n "$ARTIST" ]] && METADATA+=(-metadata "artist=$ARTIST")
+[[ -n "$ALBUM" ]]  && METADATA+=(-metadata "album=$ALBUM")
+[[ -n "$DATE" ]]   && METADATA+=(-metadata "date=$DATE")
+
+
 
 TEMP1="${INPUT}.tmp.mp3"
 TEMP2="${INPUT}.tmp2.mp3"
@@ -23,10 +57,7 @@ TEMP2="${INPUT}.tmp2.mp3"
 # Step 1: Add metadata
 if ffmpeg -i "$INPUT" \
     -c:a copy \
-    -metadata "title=$TITLE" \
-    -metadata "artist=$ARTIST" \
-    -metadata "album=$ALBUM" \
-    -metadata "date=$DATE" \
+    "${METADATA[@]}" \
     "$TEMP1"; then
 
     echo "[OK] Metadata added successfully."
@@ -67,6 +98,4 @@ else
     echo "[ERROR] Failed to replace original file." >&2
     exit 1
 fi
-
-
 
