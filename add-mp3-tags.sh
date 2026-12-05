@@ -7,6 +7,9 @@ if [[ $# -lt 1 ]]; then
     exit 1
 fi
 
+
+
+
 INPUT="$1"
 shift
 
@@ -54,6 +57,20 @@ TEMP2="${INPUT}.tmp2.mp3"
 
 [[ -f "$INPUT" ]] || { echo "Input not found"; exit 1; }
 
+
+
+# Confirmação
+read -r -p "Do you want to continue? [y/N] " CONFIRM
+
+if [[ ! "$CONFIRM" =~ ^[Yy](es)?$ ]]; then
+    echo "Operation cancelled."
+    exit 1
+fi
+
+echo "Starting..."
+
+
+
 # Step 1: Add metadata
 if ffmpeg -i "$INPUT" \
     -c:a copy \
@@ -67,6 +84,7 @@ else
     rm -f "$TEMP1"
     exit 1
 fi
+
 
 # Step 2: Add thumbnail (optional)
 if [[ -n "$COVER" ]]; then
@@ -98,4 +116,6 @@ else
     echo "[ERROR] Failed to replace original file." >&2
     exit 1
 fi
+
+
 
